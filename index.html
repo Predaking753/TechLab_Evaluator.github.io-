@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechLab // Evaluator Console</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy-950:#0c1a2b;
+    --navy-900:#122438;
+    --navy-800:#1a3450;
+    --navy-700:#1f4e79;
+    --navy-600:#2e6da4;
+    --cyan:#3ee6c4;
+    --cyan-dim:#25a98d;
+    --amber:#f2b134;
+    --red:#ef5b6f;
+    --ink-100:#eaf2f8;
+    --ink-300:#aec2d6;
+    --ink-500:#6d879e;
+    --line:#25405c;
+    --mono:'JetBrains Mono','Consolas',monospace;
+    --sans:'Inter','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    background:
+      radial-gradient(circle at 15% 0%, rgba(46,109,164,0.18), transparent 45%),
+      radial-gradient(circle at 85% 15%, rgba(62,230,196,0.08), transparent 40%),
+      var(--navy-950);
+    color:var(--ink-100);
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    padding:28px 40px 22px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:16px;
+  }
+  .brand{display:flex; align-items:center; gap:14px;}
+  .brand-mark{
+    width:42px;height:42px;border-radius:10px;
+    background:linear-gradient(135deg,var(--navy-700),var(--cyan-dim));
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono); font-weight:700; color:var(--navy-950); font-size:18px;
+    box-shadow:0 0 22px rgba(62,230,196,0.25);
+  }
+  .brand h1{margin:0;font-size:19px;letter-spacing:0.02em;}
+  .brand span{display:block;font-family:var(--mono);font-size:11px;color:var(--cyan);letter-spacing:0.14em;text-transform:uppercase;}
+  .export-btn{
+    font-family:var(--mono);
+    background:var(--cyan);
+    color:var(--navy-950);
+    border:none;
+    padding:11px 20px;
+    border-radius:8px;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:0.03em;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .export-btn:hover{transform:translateY(-1px); box-shadow:0 6px 18px rgba(62,230,196,0.25);}
+
+  main{max-width:1280px; margin:0 auto; padding:32px 40px;}
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:22px;
+  }
+  @media (max-width:960px){ .grid{grid-template-columns:1fr;} main{padding:24px 18px;} header{padding:22px 18px;} }
+
+  .card{
+    background:linear-gradient(180deg, var(--navy-900), var(--navy-950));
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:22px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg,var(--cyan),transparent 70%);
+  }
+  .card h2{
+    margin:0 0 4px;
+    font-size:15px;
+    letter-spacing:0.02em;
+  }
+  .card .eyebrow{
+    font-family:var(--mono);
+    font-size:10.5px;
+    color:var(--ink-500);
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    margin:0 0 16px;
+  }
+
+  label{display:block; font-size:12.5px; color:var(--ink-300); margin:14px 0 6px;}
+  select, input[type=text], input[type=date], textarea{
+    width:100%;
+    background:var(--navy-800);
+    border:1px solid var(--line);
+    color:var(--ink-100);
+    padding:9px 11px;
+    border-radius:8px;
+    font-family:var(--sans);
+    font-size:13.5px;
+  }
+  select:focus, input:focus, textarea:focus{outline:none; border-color:var(--cyan);}
+  textarea{resize:vertical; min-height:56px;}
+
+  .status-row{display:flex; gap:8px; margin-top:8px;}
+  .status-pill{
+    flex:1;
+    text-align:center;
+    padding:9px 0;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--navy-800);
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:0.03em;
+    cursor:pointer;
+    color:var(--ink-300);
+    transition:all .12s ease;
+  }
+  .status-pill.active[data-status="Present"]{background:rgba(62,230,196,0.18); border-color:var(--cyan); color:var(--cyan);}
+  .status-pill.active[data-status="Late"]{background:rgba(242,177,52,0.18); border-color:var(--amber); color:var(--amber);}
+  .status-pill.active[data-status="Absent"]{background:rgba(239,91,111,0.18); border-color:var(--red); color:var(--red);}
+
+  /* ---------- Sliders ---------- */
+  .slider-block{margin-top:16px;}
+  .slider-head{display:flex; justify-content:space-between; align-items:baseline;}
+  .slider-head .name{font-size:13px; color:var(--ink-100);}
+  .slider-head .val{font-family:var(--mono); font-size:15px; color:var(--cyan); font-weight:700;}
+  input[type=range]{
+    width:100%;
+    margin-top:8px;
+    -webkit-appearance:none;
+    height:6px;
+    border-radius:4px;
+    background:var(--navy-800);
+    accent-color:var(--cyan);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:18px;height:18px;
+    border-radius:50%;
+    background:var(--cyan);
+    border:3px solid var(--navy-950);
+    cursor:pointer;
+    box-shadow:0 0 0 2px var(--cyan);
+  }
+
+  .avg-readout{
+    margin-top:20px;
+    border-top:1px dashed var(--line);
+    padding-top:16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .avg-readout .label{font-family:var(--mono); font-size:11px; color:var(--ink-500); letter-spacing:0.14em; text-transform:uppercase;}
+  .avg-readout .value{font-family:var(--mono); font-size:30px; font-weight:700;}
+  .avg-readout .value.excellent{color:var(--cyan);}
+  .avg-readout .value.mid{color:var(--amber);}
+  .avg-readout .value.low{color:var(--red);}
+
+  .submit-btn{
+    margin-top:18px;
+    width:100%;
+    background:var(--navy-700);
+    color:var(--ink-100);
+    border:1px solid var(--navy-600);
+    padding:12px;
+    border-radius:8px;
+    font-weight:600;
+    font-size:13.5px;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .submit-btn:hover{background:var(--navy-600);}
+  .submit-btn:disabled{opacity:0.5; cursor:not-allowed;}
+
+  .toast{
+    font-family:var(--mono);
+    font-size:12px;
+    margin-top:10px;
+    min-height:16px;
+    color:var(--cyan);
+  }
+  .toast.error{color:var(--red);}
+
+  /* ---------- Charts row ---------- */
+  .charts-row{
+    display:grid;
+    grid-template-columns:1.4fr 1fr;
+    gap:22px;
+    margin-top:22px;
+  }
+  @media (max-width:960px){ .charts-row{grid-template-columns:1fr;} }
+  .chart-wrap{position:relative; height:280px;}
+
+  .kpis{display:flex; gap:14px; margin-top:16px; flex-wrap:wrap;}
+  .kpi{
+    flex:1; min-width:110px;
+    background:var(--navy-800);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+  }
+  .kpi .n{font-family:var(--mono); font-size:22px; font-weight:700; color:var(--cyan);}
+  .kpi .l{font-size:11px; color:var(--ink-500); text-transform:uppercase; letter-spacing:0.1em; margin-top:2px;}
+
+  ::selection{background:var(--cyan); color:var(--navy-950);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">TL</div>
+    <div>
+      <h1>TechLab Evaluator Console</h1>
+      <span>Attendance &amp; Performance System</span>
+    </div>
+  </div>
+  <button class="export-btn" id="exportBtn">↓ Export Excel Report</button>
+</header>
+
+<main>
+
+  <div class="kpis" id="kpiRow">
+    <div class="kpi"><div class="n" id="kpiEvalCount">—</div><div class="l">Evaluations logged</div></div>
+    <div class="kpi"><div class="n" id="kpiOverallAvg">—</div><div class="l">Class overall avg</div></div>
+    <div class="kpi"><div class="n" id="kpiPresentCount">—</div><div class="l">Present (all-time)</div></div>
+    <div class="kpi"><div class="n" id="kpiAbsentCount">—</div><div class="l">Absent (all-time)</div></div>
+  </div>
+
+  <div class="grid" style="margin-top:22px;">
+
+    <!-- Attendance Card -->
+    <section class="card">
+      <p class="eyebrow">Daily Roll-Call</p>
+      <h2>Record Attendance</h2>
+
+      <label for="att-student">Student</label>
+      <select id="att-student"></select>
+
+      <label for="att-date">Session date</label>
+      <input type="date" id="att-date">
+
+      <label>Status</label>
+      <div class="status-row" id="statusRow">
+        <div class="status-pill active" data-status="Present">Present</div>
+        <div class="status-pill" data-status="Late">Late</div>
+        <div class="status-pill" data-status="Absent">Absent</div>
+      </div>
+
+      <label for="att-notes">Notes (optional)</label>
+      <input type="text" id="att-notes" placeholder="e.g. joined 10 min late — traffic">
+
+      <button class="submit-btn" id="attSubmit">Save Attendance</button>
+      <div class="toast" id="attToast"></div>
+    </section>
+
+    <!-- Evaluation Card -->
+    <section class="card">
+      <p class="eyebrow">1–5 Rubric</p>
+      <h2>Performance Evaluation</h2>
+
+      <label for="eval-student">Student</label>
+      <select id="eval-student"></select>
+
+      <div class="slider-block">
+        <div class="slider-head"><span class="name">Tech Skills</span><span class="val" id="val-tech">3</span></div>
+        <input type="range" min="1" max="5" step="1" value="3" id="slider-tech">
+      </div>
+      <div class="slider-block">
+        <div class="slider-head"><span class="name">Problem Solving</span><span class="val" id="val-prob">3</span></div>
+        <input type="range" min="1" max="5" step="1" value="3" id="slider-prob">
+      </div>
+      <div class="slider-block">
+        <div class="slider-head"><span class="name">Communication</span><span class="val" id="val-comm">3</span></div>
+        <input type="range" min="1" max="5" step="1" value="3" id="slider-comm">
+      </div>
+
+      <div class="avg-readout">
+        <span class="label">Live average</span>
+        <span class="value mid" id="liveAvg">3.00</span>
+      </div>
+
+      <label for="eval-evaluator">Evaluator name</label>
+      <input type="text" id="eval-evaluator" placeholder="Your name">
+
+      <label for="eval-comments">Comments (optional)</label>
+      <textarea id="eval-comments" placeholder="Notes on performance this session..."></textarea>
+
+      <button class="submit-btn" id="evalSubmit">Save Evaluation</button>
+      <div class="toast" id="evalToast"></div>
+    </section>
+
+  </div>
+
+  <div class="charts-row">
+    <section class="card">
+      <p class="eyebrow">Class Metrics</p>
+      <h2>Evaluation Averages by Student</h2>
+      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+    </section>
+    <section class="card">
+      <p class="eyebrow">Roll-Call Summary</p>
+      <h2>Attendance Distribution</h2>
+      <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+    </section>
+  </div>
+
+</main>
+
+<script>
+/* ============================================================
+   TechLab Evaluator Console — vanilla ES6 frontend
+   Talks to the Flask REST API via fetch(); no page reloads.
+   ============================================================ */
+
+const API = {
+  students: "/api/students",
+  attendance: "/api/attendance",
+  evaluations: "/api/evaluations",
+  metrics: "/api/dashboard-metrics",
+  export: "/api/export/excel",
+};
+
+let barChart, pieChart;
+
+/* ---------- Bootstrapping ---------- */
+document.addEventListener("DOMContentLoaded", async () => {
+  document.getElementById("att-date").valueAsDate = new Date();
+  await loadStudents();
+  wireStatusPills();
+  wireSliders();
+  wireAttendanceForm();
+  wireEvaluationForm();
+  wireExportButton();
+  await refreshDashboard();
+});
+
+/* ---------- Students dropdowns ---------- */
+async function loadStudents() {
+  try {
+    const res = await fetch(API.students);
+    const students = await res.json();
+
+    // Seed a couple of demo students if the roster is empty, so the
+    // dashboard isn't blank on first run.
+    if (students.length === 0) {
+      const seedNames = ["Le Bref", "Amina Okoye", "David Mabiala"];
+      for (const name of seedNames) {
+        await fetch(API.students, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ full_name: name, cohort: "TechLab - CGEC" }),
+        });
+      }
+      return loadStudents();
+    }
+
+    const attSel = document.getElementById("att-student");
+    const evalSel = document.getElementById("eval-student");
+    attSel.innerHTML = "";
+    evalSel.innerHTML = "";
+    students.forEach((s) => {
+      const opt1 = new Option(s.full_name, s.id);
+      const opt2 = new Option(s.full_name, s.id);
+      attSel.add(opt1);
+      evalSel.add(opt2);
+    });
+  } catch (err) {
+    console.error("Failed to load students", err);
+  }
+}
+
+/* ---------- Attendance status pills ---------- */
+function wireStatusPills() {
+  const pills = document.querySelectorAll(".status-pill");
+  pills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      pills.forEach((p) => p.classList.remove("active"));
+      pill.classList.add("active");
+    });
+  });
+}
+
+function getSelectedStatus() {
+  return document.querySelector(".status-pill.active")?.dataset.status || "Present";
+}
+
+/* ---------- Live-updating sliders ---------- */
+function wireSliders() {
+  const tech = document.getElementById("slider-tech");
+  const prob = document.getElementById("slider-prob");
+  const comm = document.getElementById("slider-comm");
+  const valTech = document.getElementById("val-tech");
+  const valProb = document.getElementById("val-prob");
+  const valComm = document.getElementById("val-comm");
+  const liveAvg = document.getElementById("liveAvg");
+
+  function recompute() {
+    valTech.textContent = tech.value;
+    valProb.textContent = prob.value;
+    valComm.textContent = comm.value;
+
+    const avg = (Number(tech.value) + Number(prob.value) + Number(comm.value)) / 3;
+    liveAvg.textContent = avg.toFixed(2);
+
+    liveAvg.classList.remove("excellent", "mid", "low");
+    if (avg >= 4.5) liveAvg.classList.add("excellent");
+    else if (avg < 3.0) liveAvg.classList.add("low");
+    else liveAvg.classList.add("mid");
+  }
+
+  [tech, prob, comm].forEach((s) => s.addEventListener("input", recompute));
+  recompute();
+}
+
+/* ---------- Attendance form submit ---------- */
+function wireAttendanceForm() {
+  const btn = document.getElementById("attSubmit");
+  const toast = document.getElementById("attToast");
+
+  btn.addEventListener("click", async () => {
+    const payload = {
+      student_id: Number(document.getElementById("att-student").value),
+      session_date: document.getElementById("att-date").value,
+      status: getSelectedStatus(),
+      notes: document.getElementById("att-notes").value || null,
+    };
+
+    btn.disabled = true;
+    toast.textContent = "Saving...";
+    toast.classList.remove("error");
+
+    try {
+      const res = await fetch(API.attendance, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save attendance.");
+
+      toast.textContent = `✓ Attendance saved for ${data.saved[0].student_name}`;
+      document.getElementById("att-notes").value = "";
+      await refreshDashboard();
+    } catch (err) {
+      toast.textContent = `✗ ${err.message}`;
+      toast.classList.add("error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+/* ---------- Evaluation form submit ---------- */
+function wireEvaluationForm() {
+  const btn = document.getElementById("evalSubmit");
+  const toast = document.getElementById("evalToast");
+
+  btn.addEventListener("click", async () => {
+    const payload = {
+      student_id: Number(document.getElementById("eval-student").value),
+      tech_skills: Number(document.getElementById("slider-tech").value),
+      problem_solving: Number(document.getElementById("slider-prob").value),
+      communication: Number(document.getElementById("slider-comm").value),
+      evaluator_name: document.getElementById("eval-evaluator").value || null,
+      comments: document.getElementById("eval-comments").value || null,
+    };
+
+    btn.disabled = true;
+    toast.textContent = "Saving...";
+    toast.classList.remove("error");
+
+    try {
+      const res = await fetch(API.evaluations, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save evaluation.");
+
+      toast.textContent = `✓ Saved — average score ${data.average_score.toFixed(2)}`;
+      document.getElementById("eval-comments").value = "";
+      await refreshDashboard();
+    } catch (err) {
+      toast.textContent = `✗ ${err.message}`;
+      toast.classList.add("error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+/* ---------- Excel export ---------- */
+function wireExportButton() {
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    window.location.href = API.export;
+  });
+}
+
+/* ---------- Dashboard metrics + charts ---------- */
+async function refreshDashboard() {
+  try {
+    const res = await fetch(API.metrics);
+    const metrics = await res.json();
+
+    document.getElementById("kpiEvalCount").textContent = metrics.evaluation_count;
+    document.getElementById("kpiOverallAvg").textContent = metrics.criteria_averages.overall.toFixed(2);
+    document.getElementById("kpiPresentCount").textContent = metrics.attendance_distribution.Present ?? 0;
+    document.getElementById("kpiAbsentCount").textContent = metrics.attendance_distribution.Absent ?? 0;
+
+    renderBarChart(metrics.student_averages);
+    renderPieChart(metrics.attendance_distribution);
+  } catch (err) {
+    console.error("Failed to load dashboard metrics", err);
+  }
+}
+
+function renderBarChart(studentAverages) {
+  const ctx = document.getElementById("barChart");
+  const labels = studentAverages.map((s) => s.student_name);
+  const data = studentAverages.map((s) => s.average_score);
+
+  if (barChart) {
+    barChart.data.labels = labels;
+    barChart.data.datasets[0].data = data;
+    barChart.update();
+    return;
+  }
+
+  barChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        label: "Average Score",
+        data,
+        backgroundColor: "rgba(62, 230, 196, 0.55)",
+        borderColor: "#3ee6c4",
+        borderWidth: 1.5,
+        borderRadius: 6,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, max: 5, ticks: { color: "#aec2d6" }, grid: { color: "#25405c" } },
+        x: { ticks: { color: "#aec2d6" }, grid: { display: false } },
+      },
+      plugins: { legend: { display: false } },
+    },
+  });
+}
+
+function renderPieChart(distribution) {
+  const ctx = document.getElementById("pieChart");
+  const labels = Object.keys(distribution);
+  const data = Object.values(distribution);
+  const colors = { Present: "#3ee6c4", Late: "#f2b134", Absent: "#ef5b6f" };
+
+  if (pieChart) {
+    pieChart.data.datasets[0].data = data;
+    pieChart.update();
+    return;
+  }
+
+  pieChart = new Chart(ctx, {
+    type: "pie",
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: labels.map((l) => colors[l] || "#6d879e"),
+        borderColor: "#122438",
+        borderWidth: 2,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { color: "#eaf2f8" } } },
+    },
+  });
+}
+</script>
+
+</body>
+</html>
